@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 520" role="img" aria-label="Workbench 6 AI SecOps Analyst Agent Architecture">
+  <rect width="1120" height="520" fill="#0b1220"/>
+  <text x="32" y="42" fill="#e2e8f0" font-family="ui-sans-serif, system-ui, sans-serif" font-size="20" font-weight="700">Workbench 6: AI SecOps Analyst Agent (lab.0trust.dev/ai-secops)</text>
+  <text x="32" y="66" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13">Chat-first triage · Shared J08 Egress Gateway · Secretless ES256/JWKS Tines 3B · Hash-chained Evidence · Grafana Service Map</text>
+
+  <!-- Visitor & Router -->
+  <rect x="32" y="100" width="170" height="86" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="117" y="134" text-anchor="middle" fill="#f8fafc" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600">Sam / Lee</text>
+  <text x="117" y="156" text-anchor="middle" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">Analyst Desk + Control Plane</text>
+
+  <rect x="242" y="100" width="180" height="86" rx="10" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5"/>
+  <text x="332" y="134" text-anchor="middle" fill="#f8fafc" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="600">0trust-lab-router</text>
+  <text x="332" y="156" text-anchor="middle" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">Access · Lease · x-0trust-traceparent</text>
+
+  <!-- Cloud Run WB6 -->
+  <rect x="462" y="90" width="320" height="250" rx="12" fill="#0f172a" stroke="#22c55e" stroke-width="1.8"/>
+  <text x="622" y="116" text-anchor="middle" fill="#4ade80" font-family="ui-sans-serif, system-ui, sans-serif" font-size="14" font-weight="700">zerotrust-lab-ai-secops (Cloud Run)</text>
+  <rect x="482" y="134" width="132" height="44" rx="6" fill="#1e293b" stroke="#475569"/>
+  <text x="548" y="160" text-anchor="middle" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="11">.agent-client / .broker</text>
+  <rect x="630" y="134" width="132" height="44" rx="6" fill="#1e293b" stroke="#475569"/>
+  <text x="696" y="160" text-anchor="middle" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="11">.skills (MCP + Guards)</text>
+  <rect x="482" y="196" width="132" height="44" rx="6" fill="#1e293b" stroke="#475569"/>
+  <text x="548" y="222" text-anchor="middle" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="11">.approval (args_hash)</text>
+  <rect x="630" y="196" width="132" height="44" rx="6" fill="#1e293b" stroke="#475569"/>
+  <text x="696" y="222" text-anchor="middle" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="11">.soar (ES256 JWT)</text>
+  <rect x="482" y="258" width="280" height="44" rx="6" fill="#1e293b" stroke="#475569"/>
+  <text x="622" y="284" text-anchor="middle" fill="#e2e8f0" font-family="ui-monospace, monospace" font-size="11">.ledger (Hash-chained + GCS WORM)</text>
+
+  <!-- Agent Runtime & Egress GW -->
+  <rect x="462" y="380" width="320" height="100" rx="10" fill="#1e293b" stroke="#a855f7" stroke-width="1.5"/>
+  <text x="622" y="408" text-anchor="middle" fill="#e9d5ff" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600">Vertex AI Agent Runtime + agent-egress-gw</text>
+  <text x="622" y="432" text-anchor="middle" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">Agent Identity (SPIFFE) · Registry wb6-mcp / wb6-exchange</text>
+  <text x="622" y="452" text-anchor="middle" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">X-Ais-Delegation header · Read &amp; propose ceiling only</text>
+
+  <!-- Downstream Peers -->
+  <rect x="840" y="90" width="248" height="72" rx="10" fill="#1e293b" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="964" y="122" text-anchor="middle" fill="#fef3c7" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600">GCP Cloud KMS (kr-ai-secops)</text>
+  <text x="964" y="142" text-anchor="middle" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">token · approval · ledger · soar ES256</text>
+
+  <rect x="840" y="182" width="248" height="78" rx="10" fill="#1e293b" stroke="#f43f5e" stroke-width="1.5"/>
+  <text x="964" y="212" text-anchor="middle" fill="#ffe4e6" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600">Tines 3B (0trust-secops)</text>
+  <text x="964" y="232" text-anchor="middle" fill="#cbd5e1" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">JWKS / ES256 JWT · ECDSA signed reply</text>
+  <text x="964" y="248" text-anchor="middle" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="10">Fail-closed (no shared secret / fallback)</text>
+
+  <rect x="840" y="280" width="248" height="68" rx="10" fill="#1e293b" stroke="#10b981" stroke-width="1.5"/>
+  <text x="964" y="310" text-anchor="middle" fill="#d1fae5" font-family="ui-sans-serif, system-ui, sans-serif" font-size="13" font-weight="600">GCS Evidence + Grafana OTLP</text>
+  <text x="964" y="330" text-anchor="middle" fill="#94a3b8" font-family="ui-sans-serif, system-ui, sans-serif" font-size="11">ai-secops-ev-* · Tempo Service Map</text>
+
+  <!-- Edges -->
+  <path d="M202 143 L242 143" stroke="#38bdf8" stroke-width="2" fill="none"/>
+  <path d="M422 143 L462 143" stroke="#38bdf8" stroke-width="2" fill="none"/>
+  <path d="M622 340 L622 380" stroke="#a855f7" stroke-width="2" fill="none"/>
+  <path d="M782 140 L840 126" stroke="#f59e0b" stroke-width="2" fill="none"/>
+  <path d="M782 218 L840 220" stroke="#f43f5e" stroke-width="2" fill="none"/>
+  <path d="M782 285 L840 314" stroke="#10b981" stroke-width="2" fill="none"/>
+</svg>

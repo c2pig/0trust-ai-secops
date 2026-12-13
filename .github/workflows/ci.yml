@@ -1,0 +1,17 @@
+name: CI
+
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions: {}
+
+jobs:
+  ci:
+    permissions:
+      contents: read
+      packages: read
+    uses: c2pig/0trust.dev/.github/workflows/reusable-lab-ci.yml@073d1cee8eac01c95c01bfc5e6db4bee9f36bc98 # main
+    with:
+      forbid_lab_host_names: true

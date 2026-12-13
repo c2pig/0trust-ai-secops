@@ -1,0 +1,81 @@
+{
+  "tools": [
+    {
+      "name": "query_events",
+      "description": "Run a fixed read-only telemetry query template by scenario or event filter (row cap 25, byte cap 16 KB, pseudonymous ids).",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sessionId": { "type": "string" },
+          "scenarioId": { "type": "string" },
+          "limit": { "type": "number" }
+        },
+        "required": ["sessionId"]
+      },
+      "annotations": { "title": "Query SecOps events (read-only)", "readOnlyHint": true }
+    },
+    {
+      "name": "correlate",
+      "description": "Correlate replay events by actor pseudonym, ASN, and reason code using fixed templates.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sessionId": { "type": "string" },
+          "groupBy": { "type": "string", "enum": ["actor", "asn", "reason_code"] }
+        },
+        "required": ["sessionId"]
+      },
+      "annotations": { "title": "Correlate events (read-only)", "readOnlyHint": true }
+    },
+    {
+      "name": "explain_decision",
+      "description": "Return policy and telemetry context for a specific event id.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sessionId": { "type": "string" },
+          "eventId": { "type": "string" }
+        },
+        "required": ["sessionId", "eventId"]
+      },
+      "annotations": { "title": "Explain decision event (read-only)", "readOnlyHint": true }
+    },
+    {
+      "name": "draft_case",
+      "description": "Compile a cited incident case from observed query_events output; uncited claims are rejected.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sessionId": { "type": "string" },
+          "question": { "type": "string" }
+        },
+        "required": ["sessionId"]
+      },
+      "annotations": { "title": "Draft cited case (read-only)", "readOnlyHint": true }
+    },
+    {
+      "name": "propose_action",
+      "description": "Draft a reversible containment proposal (revoke_session, block_asn, open_ticket) with canonical args hash for human approval.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "sessionId": { "type": "string" },
+          "caseId": { "type": "string" }
+        },
+        "required": ["sessionId"]
+      },
+      "annotations": { "title": "Propose HITL playbook action", "readOnlyHint": false, "hitlMode": "ALWAYS_CONFIRM" }
+    },
+    {
+      "name": "lookup_playbook",
+      "description": "Look up allowed FinCore reversible SecOps playbooks and risk classification.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "playbookId": { "type": "string" }
+        }
+      },
+      "annotations": { "title": "Lookup SecOps playbook (read-only)", "readOnlyHint": true }
+    }
+  ]
+}
