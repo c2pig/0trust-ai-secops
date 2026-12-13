@@ -19,7 +19,7 @@ function stepsFor(mode: LabMode): DriveStep[] {
   return [
     intro,
     modeSwitchStep(n),
-    { element: '#tour-missions', popover: { title: 'Missions', description: 'Compact mission cards. Click one to see its steps. Progress stays ticked once earned.' } },
+    { element: '#tour-missions', popover: { title: 'Missions', description: 'Compact mission cards. Click one to inspect its steps or jump straight to a control. Progress stays ticked once earned.' } },
     { element: '[data-focus="ais-replay-bar"]', popover: { title: 'Analyst Desk (Left Pane)', description: 'Replay synthetic attacks, chat with the AI SecOps specialist, approve Tines runs as Sam, or verify the chain as Lee.' } },
     { element: '.xray-drawer', popover: { title: 'X-Ray telemetry', description: 'Inspect the live W3C traceparent spans behind every request.' } },
     tourButtonStep

@@ -1,6 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Columns2, Monitor, RotateCcw, Shield } from 'lucide-react';
-import { RoleSwitcherBar, XRayTelemetryDrawer, useVerifiedUser, type ObservabilitySpan, type RoleSeatItem } from '@c2pig/lab-shell';
+import {
+  RoleSwitcherBar,
+  SegmentedControl,
+  WorkbenchHeader,
+  XRayTelemetryDrawer,
+  useVerifiedUser,
+  type ObservabilitySpan,
+  type RoleSeatItem
+} from '@c2pig/lab-shell';
 import {
   API_PREFIX, EMPTY_AUDIT,
   type AisSessionState, type InsiderAction, type Proposal, type RoleId, type ScenarioId
@@ -189,30 +197,46 @@ export const AisPage: React.FC = () => {
   const showSec = viewMode !== 'desk';
 
   return (
-    <div className="sds-shell">
-      <header className="sds-topbar">
-        <div className="sds-topbar-left">
-          <Shield size={20} style={{ color: 'var(--accent-primary)' }} />
-          <span style={{ fontSize: 'var(--text-lg)', fontWeight: 'var(--weight-bold)' }}>SecOps · AI Analyst Agent</span>
-        </div>
-        <div className="sds-topbar-right">
-          <GuidedModeSwitch mode={guided.mode} onChange={guided.setMode} onTour={() => startAisTour(guided.mode)} />
-          {guided.mode === 'free' && (
-            <>
-              <div className="sds-segmented sds-desktop-toggle" role="group" aria-label="Workspace layout mode">
-                {([['split', Columns2, 'Split View'], ['desk', Monitor, 'Analyst Desk Only'], ['control-plane', Shield, 'Control Plane Only']] as const).map(([id, Icon, label]) => (
-                  <button key={id} type="button" className={`sds-segmented-btn ${viewMode === id ? 'is-active' : ''}`} onClick={() => setViewMode(id)}>
-                    <Icon size={14} /><span>{label}</span>
-                  </button>
-                ))}
-              </div>
-              <button type="button" className="btn btn-secondary" disabled={busy} onClick={() => void resetSession()}>
-                <RotateCcw size={14} /><span>Reset Session</span>
-              </button>
-            </>
-          )}
-        </div>
-      </header>
+    <div className="wb-shell">
+      <WorkbenchHeader
+        title="SecOps · AI Analyst Agent"
+        icon={<Shield size={18} style={{ color: 'var(--accent-primary)', flexShrink: 0 }} />}
+        backHref="/"
+        backLabel="All Labs"
+        actions={
+          <>
+            <GuidedModeSwitch
+              mode={guided.mode}
+              onChange={guided.setMode}
+              onTour={() => startAisTour(guided.mode)}
+            />
+            {guided.mode === 'self-drive' && (
+              <>
+                <SegmentedControl<ViewMode>
+                  className="wb-desktop-only"
+                  ariaLabel="Workspace layout mode"
+                  value={viewMode}
+                  onChange={setViewMode}
+                  options={[
+                    { id: 'split', label: 'Split View', icon: <Columns2 size={14} /> },
+                    { id: 'desk', label: 'Analyst Desk', icon: <Monitor size={14} /> },
+                    { id: 'control-plane', label: 'Control Plane', icon: <Shield size={14} /> }
+                  ]}
+                />
+                <button
+                  type="button"
+                  className="btn btn-secondary btn-sm"
+                  disabled={busy}
+                  onClick={() => void resetSession()}
+                >
+                  <RotateCcw size={13} />
+                  <span>Reset Session</span>
+                </button>
+              </>
+            )}
+          </>
+        }
+      />
 
       {guided.mode === 'guided' ? (
         <GuidedMode
@@ -230,20 +254,26 @@ export const AisPage: React.FC = () => {
           onLocate={guided.locate}
           onNextMission={guided.nextMission}
           onRestartMission={guided.restartMission}
-          onOpenFreeStyle={() => guided.setMode('free')}
+          onOpenSelfDrive={() => guided.setMode('self-drive')}
           onReplay={guided.replay}
         />
       ) : (
         <>
-          <GuidedMissionCards missions={AIS_MISSIONS} earned={guided.earned} />
+          <GuidedMissionCards missions={AIS_MISSIONS} earned={guided.earned} onLocateStep={guided.locate} />
           {guided.located && <GuidedLocatedBanner from={guided.located.from} onBack={() => guided.setMode('guided')} />}
-          <div className="sds-mobile-switcher">
-            <RoleSwitcherBar seats={seats} activeSeatId={mobileSeat} onSelectSeat={setMobileSeat} currentUserName={verifiedUser.name} ariaLabel="Switch between Analyst Desk and Control Plane" />
+          <div className="wb-container wb-mobile-switcher">
+            <RoleSwitcherBar
+              seats={seats}
+              activeSeatId={mobileSeat}
+              onSelectSeat={setMobileSeat}
+              currentUserName={verifiedUser.name}
+              ariaLabel="Switch between Analyst Desk and Control Plane"
+            />
           </div>
-          <main className="sds-workspace">
-            <div className={viewMode === 'split' ? 'sds-split-grid' : 'sds-single-grid'}>
+          <main className="wb-container wb-workspace">
+            <div className={viewMode === 'split' ? 'wb-split-grid' : 'wb-single-grid'}>
               {showDesk && (
-                <div className={mobileSeat === 'desk' ? '' : 'hidden-mobile'}>
+                <div className={mobileSeat === 'desk' ? '' : 'wb-hidden-mobile'}>
                   <DeskPane
                     state={state}
                     busy={busy}
@@ -261,7 +291,7 @@ export const AisPage: React.FC = () => {
                 </div>
               )}
               {showSec && (
-                <div className={mobileSeat === 'sec' ? '' : 'hidden-mobile'}>
+                <div className={mobileSeat === 'sec' ? '' : 'wb-hidden-mobile'}>
                   <ControlPlane state={state} secName={verifiedUser.name} tab={tab} onTab={setTab} onInspect={setInspected} />
                 </div>
               )}
