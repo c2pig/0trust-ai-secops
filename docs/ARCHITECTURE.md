@@ -25,3 +25,5 @@
 5. **Hash-Chained Evidence & Grafana Service Map:**
    - Append-only KMS-signed ledger backed by retention-locked GCS (`zerotrust-dev-c2pig-ais-evidence` + per-lease `ai-secops-ev-*` buckets).
    - `@c2pig/lab-runtime` (`readTraceparent`, `withModule`, `tracedFetch`, `peerFetch`) traces inbound calls, internal modules (`agent-client`, `broker`, `skills`, `approval`, `soar`, `ledger`), and outbound peers (`vertex-ai`, `kms`, `secretmanager`, `tines`, `gcs`) into Grafana Tempo Service Map and dashboard `0trust-wb-ai-secops`.
+
+Router authentication: Cloud Run and Pages Functions fallback verify signed `X-Lab-Router-Token` JWTs (`ES256`, `https://lab.0trust.dev/.well-known/router-jwks.json`, `exp <= 60s`) via `@c2pig/lab-runtime` (`0.4.4`) with `x-lab-router-secret` accepted as transition fallback.
