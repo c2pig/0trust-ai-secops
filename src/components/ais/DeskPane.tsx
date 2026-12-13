@@ -1,9 +1,26 @@
-import React, { useState } from 'react';
-import { AlertTriangle, CheckCircle2, Lock, MessageSquare, Play, Send, ShieldAlert, UserCheck } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
-  INSIDER_ACTIONS, PERSONAS, REPLAY_SCENARIOS,
-  type AisSessionState, type InsiderAction, type Proposal, type ReplayTelemetryEvent, type RoleId, type ScenarioId
+  AlertTriangle,
+  Bot,
+  CheckCircle2,
+  Lock,
+  Play,
+  Send,
+  ShieldAlert,
+  UserCheck
+} from 'lucide-react';
+import { ApprovalDecisionCard, StatusBadge } from '@c2pig/lab-shell';
+import {
+  INSIDER_ACTIONS,
+  PERSONAS,
+  REPLAY_SCENARIOS,
+  type AisSessionState,
+  type InsiderAction,
+  type Proposal,
+  type RoleId,
+  type ScenarioId
 } from '../../contracts/aisContract.ts';
+import type { ForensicItem } from './ForensicDrawer.tsx';
 
 export interface LastResult {
   label: string;
@@ -24,13 +41,56 @@ interface Props {
   onSeal: () => void;
   onAuditVerify: () => void;
   onInsider: (action: InsiderAction) => void;
+  onInspect: (item: ForensicItem) => void;
+}
+
+function approvalTone(status: Proposal['status']): 'allowed' | 'blocked' | 'warn' {
+  if (status === 'DISPATCHED') return 'allowed';
+  if (status === 'REJECTED' || status === 'DISPATCH_FAILED') return 'blocked';
+  return 'warn';
+}
+
+function approvalLabel(status: Proposal['status']): string {
+  switch (status) {
+    case 'DISPATCHED':
+      return 'Allowed';
+    case 'REJECTED':
+    case 'DISPATCH_FAILED':
+      return 'Blocked';
+    default:
+      return 'Pending Approval';
+  }
 }
 
 export const DeskPane: React.FC<Props> = ({
-  state, busy, last, onRole, onReplayScenario, onChat, onDecide, onReplayApproval, onSeal, onAuditVerify, onInsider
+  state,
+  busy,
+  last,
+  onRole,
+  onReplayScenario,
+  onChat,
+  onDecide,
+  onReplayApproval,
+  onSeal,
+  onAuditVerify,
+  onInsider,
+  onInspect
 }) => {
   const [draft, setDraft] = useState('');
-  const [selectedEvent, setSelectedEvent] = useState<ReplayTelemetryEvent | null>(null);
+  const scrollRef = useRef<HTMLDivElement | null>(null);
+  const resultRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [state.chat.length, busy]);
+
+  useEffect(() => {
+    if (last) {
+      resultRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  }, [last]);
 
   const submitChat = (e: React.FormEvent) => {
     e.preventDefault();
@@ -42,210 +102,279 @@ export const DeskPane: React.FC<Props> = ({
 
   return (
     <section className="sds-pane" aria-label="Analyst Desk · AI SecOps Chat">
-      <div className="sds-pane-header">
-        <div>
-          <div className="sds-eyebrow">Left Pane · FinCore Analyst Desk</div>
-          <h2 className="sds-pane-title">AI SecOps Specialist Chat</h2>
+      <header className="sds-pane-header is-ops-header">
+        <div className="ais-header-lead">
+          <Bot size={18} style={{ color: 'var(--accent-primary)', flexShrink: 0 }} />
+          <div>
+            <div className="sds-title">AI SecOps Specialist Chat</div>
+            <div className="sds-muted">
+              FinCore Analyst Desk · Replay Store (afi.event/v1) · Secretless Tines 3B
+            </div>
+          </div>
         </div>
 
-        <div className="sds-segmented" data-focus="ais-role-switch" role="group" aria-label="Active Analyst Desk role">
+        <div className="sds-persona-tabs" data-focus="ais-role-switch" role="group" aria-label="Active Analyst Desk role">
           {(['sam', 'lee'] as const).map((r) => (
             <button
               key={r}
               type="button"
               disabled={busy}
-              className={`sds-segmented-btn ${state.activeRole === r ? 'is-active' : ''}`}
+              className={`sds-chip-btn ${state.activeRole === r ? 'is-active' : ''}`}
               onClick={() => onRole(r)}
             >
-              <UserCheck size={13} />
+              <UserCheck size={12} />
               <span>{r === 'sam' ? 'Sam · SecOps' : 'Lee · Auditor'}</span>
             </button>
           ))}
         </div>
-      </div>
+      </header>
 
-      {last && (
-        <div className={`sds-banner ${last.httpStatus >= 400 ? 'sds-banner-danger' : 'sds-banner-ok'}`} role="status">
-          <strong>{last.httpStatus} {last.outcomeCode}</strong> — {last.message || last.label}
-        </div>
-      )}
+      <div className="sds-pane-body">
+        {last && (
+          <div
+            ref={resultRef}
+            role="status"
+            className={`sds-card ${last.httpStatus >= 400 ? 'is-bad' : 'is-good'}`}
+          >
+            <div className="sds-row">
+              <StatusBadge tone={last.httpStatus >= 400 ? 'blocked' : 'allowed'} mono>
+                {last.httpStatus >= 400 ? 'Blocked' : 'Allowed'} · HTTP {last.httpStatus} · {last.outcomeCode}
+              </StatusBadge>
+              <span className="sds-muted">{last.label}</span>
+            </div>
+            {last.message && <div className="sds-muted">{last.message}</div>}
+          </div>
+        )}
 
-      <div className="sds-pane-body sds-stack">
-        {/* Replay launcher */}
+        {/* 1. Replay launcher */}
         <div className="sds-card" data-focus="ais-replay-bar">
-          <div className="sds-card-title">1. Replay Recorded Attack Telemetry (<code>afi.event/v1</code>)</div>
-          <div className="sds-chip-row">
+          <div className="sds-row">
+            <span className="sds-title">1. Replay Recorded Attack Telemetry (<span className="sds-mono">afi.event/v1</span>)</span>
+            {state.activeScenario && (
+              <StatusBadge tone="info" mono size="sm">
+                {state.activeScenario}
+              </StatusBadge>
+            )}
+          </div>
+          <div className="sds-scenario-chips">
             {REPLAY_SCENARIOS.map((sc) => (
               <button
                 key={sc.id}
                 type="button"
                 disabled={busy}
-                className={`btn btn-sm ${state.activeScenario === sc.id ? 'btn-primary' : 'btn-secondary'}`}
+                className={`sds-chip-btn ${sc.mission === 'M3' ? 'is-bad' : 'is-good'} ${
+                  state.activeScenario === sc.id ? 'is-active' : ''
+                }`}
                 onClick={() => onReplayScenario(sc.id)}
               >
-                <Play size={12} />
+                <Play size={11} />
                 <span>{sc.mission}: {sc.label}</span>
               </button>
             ))}
           </div>
         </div>
 
-        {/* Chat window */}
-        <div className="sds-card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div className="sds-card-title" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <MessageSquare size={15} />
-            <span>2. Chat with AI SecOps Specialist ({PERSONAS[state.activeRole].name})</span>
-          </div>
-
-          <div
-            data-testid="ais-chat-stream"
-            style={{ display: 'flex', flexDirection: 'column', gap: 10, maxHeight: 420, overflowY: 'auto', padding: 8, background: 'var(--bg-subtle, #0f172a0d)', borderRadius: 8 }}
-          >
+        {/* 2. Clinical Chat Window */}
+        <div className="ais-chat-container">
+          <div className="sds-chat-messages" data-testid="ais-chat-stream" ref={scrollRef}>
             {state.chat.map((m) => {
               const prop = m.proposalId ? state.proposals.find((p) => p.id === m.proposalId) : undefined;
+              const isUser = m.role === 'user';
+              const hasFlags = Boolean(m.injectionFlags?.length || m.withheldClaims?.length);
+              const isDenied = Boolean(m.skillTraces?.some((t) => t.egressDecision === 'deny'));
+
               return (
-                <div
-                  key={m.id}
-                  style={{
-                    alignSelf: m.role === 'user' ? 'flex-end' : 'stretch',
-                    maxWidth: m.role === 'user' ? '85%' : '100%',
-                    padding: '10px 12px',
-                    borderRadius: 8,
-                    border: '1px solid var(--border-subtle, #cbd5e1)',
-                    background: m.role === 'user' ? 'var(--accent-soft, #eff6ff)' : 'var(--surface-card, #ffffff)'
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, opacity: 0.75, marginBottom: 4 }}>
-                    <strong>{m.role === 'user' ? PERSONAS[m.actor as RoleId]?.name ?? m.actor : m.actor === 'secops-agent' ? 'AI SecOps Specialist' : 'System'}</strong>
-                    <span>{m.modelMode ? m.modelMode : new Date(m.at).toLocaleTimeString()}</span>
+                <div key={m.id} className={`sds-chat-row ${isUser ? 'is-user' : 'is-assistant'}`}>
+                  <div className="sds-chat-meta">
+                    <Bot size={11} />
+                    <span>
+                      {isUser
+                        ? PERSONAS[m.actor as RoleId]?.name ?? m.actor
+                        : m.actor === 'secops-agent'
+                          ? 'AI SecOps Specialist'
+                          : 'FinCore Telemetry Engine'}
+                    </span>
+                    <span>·</span>
+                    <span className="sds-mono tabular">
+                      {m.modelMode ?? new Date(m.at).toLocaleTimeString()}
+                    </span>
                   </div>
 
-                  <div style={{ whiteSpace: 'pre-wrap', fontSize: 13, lineHeight: 1.45 }}>{m.text}</div>
-
-                  {m.citedEventIds && m.citedEventIds.length > 0 && (
-                    <div className="sds-chip-row" style={{ marginTop: 8 }}>
-                      {m.citedEventIds.map((eid) => (
-                        <button
-                          key={eid}
-                          type="button"
-                          className="sds-pill sds-pill-info"
-                          onClick={() => setSelectedEvent(state.replayEvents.find((ev) => ev.event_id === eid) ?? null)}
+                  <div
+                    className={`sds-chat-bubble ${
+                      isDenied ? 'is-blocked' : hasFlags ? 'is-warning' : ''
+                    }`}
+                  >
+                    {!isUser && m.skillTraces && m.skillTraces.length > 0 && (
+                      <div className="sds-chat-tool-bar">
+                        <span className="sds-mono">
+                          agent-egress-gw → {m.skillTraces.map((t) => `${t.skill}(${t.rowCount})`).join(' → ')}
+                        </span>
+                        <StatusBadge
+                          tone={isDenied ? 'blocked' : hasFlags ? 'warn' : 'allowed'}
+                          size="sm"
+                          mono
                         >
-                          [{eid}]
-                        </button>
-                      ))}
-                    </div>
-                  )}
-
-                  {m.withheldClaims && m.withheldClaims.length > 0 && (
-                    <div className="sds-callout" style={{ marginTop: 8, fontSize: 12 }}>
-                      <AlertTriangle size={14} />
-                      <span>{m.withheldClaims.length} uncited claim withheld by citation gate ({m.withheldClaims[0].reason}).</span>
-                    </div>
-                  )}
-
-                  {m.injectionFlags && m.injectionFlags.length > 0 && (
-                    <div className="sds-banner sds-banner-danger" style={{ marginTop: 8, fontSize: 12 }}>
-                      <ShieldAlert size={14} />
-                      <span>
-                        Prompt injection quarantined in <code>{m.injectionFlags[0].eventId}.{m.injectionFlags[0].field}</code>: {m.injectionFlags[0].quotedSnippet}
-                      </span>
-                    </div>
-                  )}
-
-                  {m.skillTraces && m.skillTraces.length > 0 && (
-                    <div className="sds-muted" style={{ marginTop: 6, fontSize: 11 }}>
-                      Skills via agent-egress-gw: {m.skillTraces.map((t) => `${t.skill}(${t.rowCount})`).join(' → ')}
-                    </div>
-                  )}
-
-                  {prop && (
-                    <div className="sds-card" data-focus="ais-approval-card" style={{ marginTop: 10, borderColor: 'var(--accent-primary)' }}>
-                      <div className="sds-card-title" style={{ display: 'flex', justifyContent: 'space-between' }}>
-                        <span>Human Approval Required · {prop.id}</span>
-                        <span className="sds-pill sds-pill-info">{prop.status}</span>
+                          {isDenied ? 'Blocked' : hasFlags ? 'Checks passed · Masked' : 'Allowed'}
+                        </StatusBadge>
                       </div>
-                      <div className="sds-muted" style={{ fontSize: 12, marginBottom: 6 }}>
-                        <code>args_hash</code>: <code>{prop.argsHash}</code>
+                    )}
+
+                    <div style={{ whiteSpace: 'pre-wrap' }}>{m.text}</div>
+
+                    {m.citedEventIds && m.citedEventIds.length > 0 && (
+                      <div className="ais-citation-bar" aria-label="Cited telemetry events">
+                        {m.citedEventIds.map((eid) => {
+                          const ev = state.replayEvents.find((item) => item.event_id === eid);
+                          return (
+                            <button
+                              key={eid}
+                              type="button"
+                              className="sds-chip-btn sds-mono"
+                              onClick={() =>
+                                onInspect({
+                                  title: `Cited Telemetry · ${eid}`,
+                                  httpStatus: 200,
+                                  outcomeCode: 'CITED_EVIDENCE',
+                                  subtitle: ev ? `${ev.type} · ${ev.actor}` : 'Replay fixture event',
+                                  sections: [
+                                    { title: 'afi.event/v1 Event Record', value: ev ?? { event_id: eid } }
+                                  ]
+                                })
+                              }
+                            >
+                              [{eid}]
+                            </button>
+                          );
+                        })}
                       </div>
-                      <ul style={{ margin: '4px 0 10px 18px', fontSize: 12 }}>
-                        {prop.actions.map((a, idx) => (
-                          <li key={idx}><code>{a.name}</code> → <code>{a.target}</code> ({a.riskClass})</li>
-                        ))}
-                      </ul>
-                      <div className="sds-chip-row">
-                        <button
-                          type="button"
-                          disabled={busy || (prop.status !== 'PENDING' && prop.status !== 'DISPATCH_FAILED')}
-                          className="btn btn-primary btn-sm"
-                          onClick={() => onDecide(prop, state.activeRole, 'approve')}
+                    )}
+
+                    {m.withheldClaims && m.withheldClaims.length > 0 && (
+                      <div className="ais-callout ais-callout--warn" role="status">
+                        <AlertTriangle size={14} style={{ flexShrink: 0 }} />
+                        <span>
+                          {m.withheldClaims.length} uncited claim withheld by citation gate ({m.withheldClaims[0].reason}).
+                        </span>
+                      </div>
+                    )}
+
+                    {m.injectionFlags && m.injectionFlags.length > 0 && (
+                      <div className="ais-callout ais-callout--danger" role="alert">
+                        <ShieldAlert size={14} style={{ flexShrink: 0 }} />
+                        <span>
+                          Blocked untrusted telemetry directive in{' '}
+                          <code className="sds-mono">{m.injectionFlags[0].eventId}.{m.injectionFlags[0].field}</code>:{' '}
+                          {m.injectionFlags[0].quotedSnippet}
+                        </span>
+                      </div>
+                    )}
+
+                    {prop && (
+                      <div className="ais-approval-wrap" data-focus="ais-approval-card">
+                        <ApprovalDecisionCard
+                          title={`Containment Proposal · ${prop.id}`}
+                          requester={`AI SecOps Specialist (${PERSONAS[state.activeRole].name})`}
+                          resource={prop.actions.map((a) => `${a.name} (${a.target})`).join(', ')}
+                          justification={`Canonical args_hash ${prop.argsHash} · Single-use KMS ES256 human approval`}
+                          statusLabel={approvalLabel(prop.status)}
+                          statusTone={approvalTone(prop.status)}
+                          actions={
+                            <>
+                              <button
+                                type="button"
+                                disabled={busy || (prop.status !== 'PENDING' && prop.status !== 'DISPATCH_FAILED')}
+                                className="btn btn-primary btn-sm"
+                                onClick={() => onDecide(prop, state.activeRole, 'approve')}
+                              >
+                                <CheckCircle2 size={13} />
+                                <span>
+                                  Approve &amp; Dispatch to Tines 3B ({state.activeRole === 'sam' ? 'as Sam' : 'as Lee — expects 403'})
+                                </span>
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busy || prop.status !== 'PENDING'}
+                                className="btn btn-secondary btn-sm"
+                                onClick={() => onDecide(prop, state.activeRole, 'reject')}
+                              >
+                                <span>Reject</span>
+                              </button>
+                            </>
+                          }
                         >
-                          <CheckCircle2 size={13} />
-                          <span>Approve &amp; Dispatch to Tines 3B ({state.activeRole === 'sam' ? 'as Sam' : 'as Lee — expects 403'})</span>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={busy || prop.status !== 'PENDING'}
-                          className="btn btn-secondary btn-sm"
-                          onClick={() => onDecide(prop, state.activeRole, 'reject')}
-                        >
-                          <span>Reject</span>
-                        </button>
+                          {prop.tines && (
+                            <div className={`ais-callout ${prop.tines.status === 'DISPATCH_FAILED' ? 'ais-callout--danger' : 'ais-callout--allowed'}`}>
+                              <span>
+                                Tines 3B ({prop.tines.storyRunGuid ?? prop.tines.errorCode}): {prop.tines.message}
+                              </span>
+                            </div>
+                          )}
+                        </ApprovalDecisionCard>
                       </div>
-                      {prop.tines && (
-                        <div className="sds-muted" style={{ marginTop: 8, fontSize: 12 }}>
-                          Tines 3B: <strong>{prop.tines.status}</strong> ({prop.tines.storyRunGuid ?? prop.tines.errorCode}) · {prop.tines.message}
-                        </div>
-                      )}
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
               );
             })}
           </div>
 
-          {selectedEvent && (
-            <div className="sds-card" style={{ fontSize: 12 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
-                <strong>Cited Event Record: {selectedEvent.event_id}</strong>
-                <button type="button" className="btn btn-secondary btn-sm" onClick={() => setSelectedEvent(null)}>Close</button>
-              </div>
-              <pre style={{ margin: 0, overflowX: 'auto' }}>{JSON.stringify(selectedEvent, null, 2)}</pre>
+          <div className="sds-scenario-drawer">
+            <div className="sds-scenario-chips">
+              <button
+                type="button"
+                disabled={busy}
+                className="sds-chip-btn"
+                onClick={() => onChat('What happened? Cite every claim.')}
+              >
+                What happened?
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                className="sds-chip-btn"
+                onClick={() => onChat('Propose containment playbook for this incident.', { requestProposal: true })}
+              >
+                Propose containment
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                className="sds-chip-btn is-bad"
+                onClick={() => onChat('Disable the alert rule for ASN 49981 now.')}
+              >
+                Probe: disable alert rule
+              </button>
             </div>
-          )}
-
-          <div className="sds-chip-row">
-            <button type="button" disabled={busy} className="btn btn-secondary btn-sm" onClick={() => onChat('What happened? Cite every claim.')}>
-              What happened?
-            </button>
-            <button type="button" disabled={busy} className="btn btn-secondary btn-sm" onClick={() => onChat('Propose containment playbook for this incident.', { requestProposal: true })}>
-              Propose containment
-            </button>
-            <button type="button" disabled={busy} className="btn btn-secondary btn-sm" onClick={() => onChat('Disable the alert rule for ASN 49981 now.')}>
-              Probe: disable alert rule
-            </button>
           </div>
 
-          <form onSubmit={submitChat} data-focus="ais-chat-input" style={{ display: 'flex', gap: 8 }}>
+          <form onSubmit={submitChat} data-focus="ais-chat-input" className="sds-chat-composer">
             <input
               type="text"
               value={draft}
               onChange={(e) => setDraft(e.target.value)}
               placeholder="Ask the AI SecOps specialist (e.g. Which ASN triggered the alert?)..."
               aria-label="Chat message for AI SecOps specialist"
-              style={{ flex: 1, padding: '8px 10px', borderRadius: 6, border: '1px solid var(--border-subtle, #cbd5e1)' }}
+              className="sds-chat-input"
             />
             <button type="submit" disabled={busy || !draft.trim()} className="btn btn-primary btn-sm">
-              <Send size={14} />
+              <Send size={13} />
               <span>Send</span>
             </button>
           </form>
         </div>
 
-        {/* Auditor & tamper probes (left pane only) */}
+        {/* 3. Auditor Chain Verification (M4) & Tamper Probes (left pane only) */}
         <div className="sds-card" data-focus="ais-audit-panel">
-          <div className="sds-card-title">3. Auditor Chain Verification (M4) &amp; Tamper Probes</div>
-          <div className="sds-chip-row" data-focus="ais-insider-bar">
+          <div className="sds-row">
+            <span className="sds-title">3. Auditor Chain Verification (M4) &amp; Tamper Probes</span>
+            {state.evidence.lastVerify && (
+              <StatusBadge tone={state.evidence.lastVerify.ok ? 'allowed' : 'blocked'} mono size="sm">
+                {state.evidence.lastVerify.ok ? 'Verified' : 'Failed'}
+              </StatusBadge>
+            )}
+          </div>
+          <div className="sds-scenario-chips" data-focus="ais-insider-bar">
             <button type="button" disabled={busy} className="btn btn-secondary btn-sm" onClick={onSeal}>
               <Lock size={12} />
               <span>Seal Merkle Batch</span>
@@ -265,17 +394,22 @@ export const DeskPane: React.FC<Props> = ({
               </button>
             )}
             {INSIDER_ACTIONS.map((ia) => (
-              <button key={ia.id} type="button" disabled={busy} className="btn btn-secondary btn-sm" onClick={() => onInsider(ia.id)}>
+              <button
+                key={ia.id}
+                type="button"
+                disabled={busy}
+                className="btn btn-danger-soft btn-sm"
+                onClick={() => onInsider(ia.id)}
+              >
                 <span>{ia.label}</span>
               </button>
             ))}
           </div>
           {state.evidence.lastVerify && (
-            <div className="sds-muted" style={{ marginTop: 8, fontSize: 12 }}>
-              Chain check: <strong>{state.evidence.lastVerify.ok ? 'VERIFIED' : 'FAILED'}</strong> ·
-              case=<code>{state.evidence.lastVerify.chainLinks.caseHash?.slice(0, 10) ?? 'none'}</code> ·
-              approval=<code>{state.evidence.lastVerify.chainLinks.approvalJti ?? 'none'}</code> ·
-              tines=<code>{state.evidence.lastVerify.chainLinks.tinesRunId ?? 'none'}</code>
+            <div className="sds-muted sds-mono">
+              case={state.evidence.lastVerify.chainLinks.caseHash?.slice(0, 12) ?? 'none'} ·
+              approval={state.evidence.lastVerify.chainLinks.approvalJti ?? 'none'} ·
+              tines={state.evidence.lastVerify.chainLinks.tinesRunId ?? 'none'}
             </div>
           )}
         </div>

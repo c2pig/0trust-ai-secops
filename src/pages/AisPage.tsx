@@ -7,6 +7,7 @@ import {
 } from '../contracts/aisContract.ts';
 import { ControlPlane, type ControlTab } from '../components/ais/ControlPlane.tsx';
 import { DeskPane, type LastResult } from '../components/ais/DeskPane.tsx';
+import { ForensicDrawer, type ForensicItem } from '../components/ais/ForensicDrawer.tsx';
 import { GuidedLocatedBanner, GuidedMissionCards, GuidedModeSwitch } from '../guided/shell/GuidedChrome.tsx';
 import { GuidedMode } from '../guided/shell/GuidedMode.tsx';
 import { requestFailedResult } from '../guided/shell/guidedTypes.ts';
@@ -52,6 +53,7 @@ export const AisPage: React.FC = () => {
   const [mobileSeat, setMobileSeat] = useState<MobileSeat>('desk');
   const [tab, setTab] = useState<ControlTab>('identity');
   const [last, setLast] = useState<LastResult | null>(null);
+  const [inspected, setInspected] = useState<ForensicItem | null>(null);
   const [spans, setSpans] = useState<ObservabilitySpan[]>([]);
   const [busy, setBusy] = useState(false);
   const verifiedUser = useVerifiedUser();
@@ -101,7 +103,12 @@ export const AisPage: React.FC = () => {
   const guarded = async (fn: () => Promise<void>) => { setBusy(true); try { await fn(); } finally { setBusy(false); } };
   const op = (label: string, path: string, body: Record<string, unknown>) => guarded(async () => {
     const { status, data } = await call(path, body);
-    if (data) setLast({ label, httpStatus: data.httpStatus ?? status, outcomeCode: data.outcomeCode ?? (status < 400 ? 'OK' : 'ERROR'), message: data.message });
+    setLast({
+      label,
+      httpStatus: data?.httpStatus ?? status,
+      outcomeCode: data?.outcomeCode ?? (typeof data?.error === 'string' ? data.error : status < 400 ? 'OK' : 'HTTP_ERROR'),
+      message: data?.message ?? (status >= 400 ? `Request failed with HTTP ${status}.` : undefined)
+    });
   });
 
   const resetSession = async (): Promise<boolean> => {
@@ -249,12 +256,13 @@ export const AisPage: React.FC = () => {
                     onSeal={() => op('seal batch', '/evidence/seal', {})}
                     onAuditVerify={() => op('Lee audit verify', '/audit', { action: 'verify' })}
                     onInsider={(action: InsiderAction) => op(`insider -> ${action}`, '/insider', { action })}
+                    onInspect={setInspected}
                   />
                 </div>
               )}
               {showSec && (
                 <div className={mobileSeat === 'sec' ? '' : 'hidden-mobile'}>
-                  <ControlPlane state={state} secName={verifiedUser.name} tab={tab} onTab={setTab} />
+                  <ControlPlane state={state} secName={verifiedUser.name} tab={tab} onTab={setTab} onInspect={setInspected} />
                 </div>
               )}
             </div>
@@ -262,6 +270,7 @@ export const AisPage: React.FC = () => {
         </>
       )}
 
+      <ForensicDrawer item={inspected} onClose={() => setInspected(null)} />
       <XRayTelemetryDrawer spans={spans} onClear={() => setSpans([])} />
     </div>
   );

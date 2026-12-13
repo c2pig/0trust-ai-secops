@@ -293,7 +293,7 @@
 .guided-step.is-done .guided-step-dot {
   background-color: var(--accent-emerald);
   border-color: var(--accent-emerald);
-  color: #ffffff;
+  color: var(--bg-surface);
 }
 
 .guided-step-label {
@@ -383,9 +383,9 @@
 }
 
 .guided-result.is-error {
-  border: 1px solid #f1b5b5;
-  background-color: #fdeeee;
-  color: #8a1f1f;
+  border: 1px solid var(--accent-crimson-border);
+  background-color: var(--accent-crimson-dim);
+  color: var(--accent-crimson-ink);
 }
 
 .guided-result-head {
