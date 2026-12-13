@@ -1,0 +1,11 @@
+node_modules
+dist
+dist-server
+.git
+.env
+*.local
+infra
+docs
+tests
+e2e
+agent

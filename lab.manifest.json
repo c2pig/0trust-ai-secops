@@ -1,0 +1,41 @@
+{
+  "id": "ai-secops",
+  "title": "AI SecOps Analyst Agent",
+  "domainLabel": "AI SecOps & Incident Response",
+  "description": "Chat with an AI SecOps specialist grounded in event citations, protect against poisoned telemetry prompt injection, require args-bound human approval before secretless Tines 3B containment, and prove the chain to an auditor.",
+  "repo": "c2pig/0trust-ai-secops",
+  "routePath": "/ai-secops",
+  "apiPrefix": "/api/ai-secops",
+  "standaloneUrl": "https://lab.0trust.dev/ai-secops",
+  "localDevPort": 5189,
+  "archetype": "A+B+C",
+  "seats": [
+    { "id": "desk", "persona": "Sam Patel (On-call SecOps) / Lee Ortega (Auditor)", "roleLabel": "Analyst Desk · Chat & Triage", "appLabel": "AI SecOps chat + replay fixtures + approval card + chain verifier" },
+    { "id": "sec", "persona": "SecOps AI Control Plane (You)", "roleLabel": "SecOps AI Control Plane (Read-Only)", "appLabel": "Identity · Egress Gateway · Guards · Tines 3B · Ledger" }
+  ],
+  "apiEndpoints": [
+    "/api/ai-secops/state",
+    "/api/ai-secops/reset",
+    "/api/ai-secops/replay",
+    "/api/ai-secops/chat",
+    "/api/ai-secops/approval/decide",
+    "/api/ai-secops/approval/replay",
+    "/api/ai-secops/evidence/seal",
+    "/api/ai-secops/insider",
+    "/api/ai-secops/audit",
+    "/api/ai-secops/status",
+    "/api/ai-secops/.well-known/jwks.json"
+  ],
+  "kvPrefixes": ["lab:ai-secops:"],
+  "infraDependencies": [
+    "managed-infrastructure/modules/cloudflare-pages-lab",
+    "managed-infrastructure/modules/cloud-run-lab",
+    "managed-infrastructure/modules/kms-signer",
+    "managed-infrastructure/stacks/envs/prod/gcp/agent-platform",
+    "0trust-lab-router (lab.0trust.dev/*)"
+  ],
+  "diagrams": {
+    "localArchitectureMd": "docs/ARCHITECTURE.md",
+    "zoominSvg": "docs/diagrams/ai_secops_architecture.svg"
+  }
+}

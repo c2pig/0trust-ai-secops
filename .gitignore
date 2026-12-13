@@ -1,0 +1,12 @@
+node_modules
+dist
+dist-server
+.wrangler
+.dev.vars
+.env
+*.local
+.DS_Store
+.terraform
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*

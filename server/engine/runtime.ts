@@ -1,0 +1,53 @@
+import { SandboxAgentIdentity, type AgentIdentityVerifier } from '../../services/identity/agentIdentity.ts';
+import { KmsSigner } from '../../services/kms/signer.ts';
+import { createEvidenceStore } from '../../services/evidence/store.ts';
+import { TelemetrySink } from '../../services/telemetry/sink.ts';
+import { createRealAgent } from './agentRuntime.ts';
+import type { AisEnv, EngineDeps } from './core.ts';
+
+type RealInvoke = (classMethod: string, input: Record<string, unknown>) => Promise<unknown>;
+export interface Runtime {
+  signers: EngineDeps['signers'];
+  sandboxIdentity: SandboxAgentIdentity;
+  verifier: AgentIdentityVerifier;
+  agentCredentialSource?: () => Promise<string>;
+  agentInvoke?: RealInvoke;
+}
+
+export function createRuntime(env: AisEnv, fetchImpl: typeof fetch = fetch): Runtime {
+  const agentSandbox = new KmsSigner({ ...env, KMS_SANDBOX_FALLBACK: 'true' }, undefined, 'agent-identity-sandbox', fetchImpl);
+  const sandboxIdentity = new SandboxAgentIdentity(agentSandbox);
+  const real = createRealAgent(env, fetchImpl);
+  return {
+    signers: {
+      token: new KmsSigner(env, env.GCP_KMS_TOKEN_KEY_VERSION, 'delegated-token', fetchImpl),
+      approval: new KmsSigner(env, env.GCP_KMS_APPROVAL_KEY_VERSION, 'approval', fetchImpl),
+      ledger: new KmsSigner(env, env.GCP_KMS_LEDGER_KEY_VERSION, 'ledger', fetchImpl),
+      soar: new KmsSigner(env, env.GCP_KMS_SOAR_KEY_VERSION, 'soar-dispatch', fetchImpl),
+      agentSandbox
+    },
+    sandboxIdentity,
+    verifier: real?.verifier ?? sandboxIdentity,
+    agentCredentialSource: real?.credentialSource,
+    agentInvoke: real?.invoke
+  };
+}
+
+export const toDeps = (
+  rt: Runtime,
+  env: AisEnv,
+  fetchImpl?: typeof fetch,
+  leaseId?: string,
+  tinesFetchImpl?: typeof fetch
+): EngineDeps => ({
+  env,
+  signers: rt.signers,
+  sandboxIdentity: rt.sandboxIdentity,
+  verifier: rt.verifier,
+  agentCredentialSource: rt.agentCredentialSource,
+  agentInvoke: rt.agentInvoke,
+  fetchImpl,
+  tinesFetchImpl,
+  telemetry: new TelemetrySink(env, fetchImpl),
+  evidence: { store: createEvidenceStore(env, fetchImpl, leaseId), items: [] }
+});
