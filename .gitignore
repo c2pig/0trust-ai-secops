@@ -10,3 +10,5 @@ dist-server
 .terraform.lock.hcl
 *.tfstate
 *.tfstate.*
+.venv
+__pycache__/
