@@ -93,7 +93,7 @@ module "kms_signer" {
 # Plane 2 · Cloud Run BFF, Broker, Skill MCP Server, Approval, SOAR & Ledger
 # ==============================================================================
 module "cloud_run_lab" {
-  source = "git::https://github.com/c2pig/managed-infrastructure.git//modules/cloud-run-lab?ref=v1.2.0"
+  source = "git::https://github.com/c2pig/managed-infrastructure.git//modules/cloud-run-lab?ref=c125db36a215daa39e784c6bb54b0842187b8a30"
 
   gcp_project_id                 = var.gcp_project_id
   gcp_region                     = var.gcp_region
@@ -101,7 +101,6 @@ module "cloud_run_lab" {
   image                          = var.cloud_run_image
   environment                    = var.environment
   firestore_collection           = var.firestore_collection
-  lab_router_secret_id           = var.lab_router_secret_id
   deployer_service_account_email = var.deployer_service_account_email
   enable_vertex_ai               = true
 
